@@ -65,6 +65,12 @@
           dest: 'C:\temp\'
           remote_src: no
 
+    - name: Copy powershell remove steam and stop
+      win_copy:
+          src: ./removeSteamandStop.ps1
+          dest: 'C:\temp\'
+          remote_src: no
+
     - name: Set executionpolicy
       win_shell: Set-ExecutionPolicy -ExecutionPolicy Unrestricted -Scope LocalMachine -Force
           
