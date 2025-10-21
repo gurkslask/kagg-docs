@@ -1,0 +1,36 @@
+services:
+  glpi:
+    image: "glpi/glpi:latest"
+    restart: "unless-stopped"
+    volumes:
+      - "./storage/glpi:/var/glpi:rw"
+    environment:
+      - GLPI_DB_HOST=db
+      - GLPI_DB_PORT=3306
+      - GLPI_DB_NAME=glpi
+      - GLPI_DB_USER=glpi
+      - GLPI_DB_PASSWORD=glpi
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8086:80"
+
+  db:
+    image: "mysql"
+    restart: "unless-stopped"
+    volumes:
+       - "./storage/mysql:/var/lib/mysql"
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: glpi
+      MYSQL_USER: glpi
+      MYSQL_PASSWORD: glpi
+    healthcheck:
+      test: mysqladmin ping -h 127.0.0.1 -u glpi --password=glpi
+      start_period: 5s
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    expose:
+      - "3306"
