@@ -1,0 +1,26 @@
+[all:vars]
+ansible_connection=ssh
+ansible_user=admin
+ansible_ssh_pass=Minne2025
+ansible_ssh_extra_args='-o StrictHostKeyChecking=no'
+ansible_become_pass="Minne2025"
+[eleverAlex]
+elev1 ansible_host=laptop1
+elev2 ansible_host=laptop2
+elev3 ansible_host=laptop3
+elev4 ansible_host=laptop4
+elev5 ansible_host=laptop5
+elev6 ansible_host=laptop6
+elev7 ansible_host=laptop7
+elev8 ansible_host=laptop8
+elev9 ansible_host=laptop9
+elev10 ansible_host=laptop10
+elev11 ansible_host=laptop11
+elev12 ansible_host=laptop12
+elev13 ansible_host=laptop13
+elev14 ansible_host=laptop14
+elev15 ansible_host=laptop15
+elev16 ansible_host=laptop16
+elev17 ansible_host=laptop17
+elev18 ansible_host=laptop18
+elev19 ansible_host=laptop19

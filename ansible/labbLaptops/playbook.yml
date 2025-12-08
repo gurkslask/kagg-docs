@@ -1,0 +1,26 @@
+---
+- name: Set DNS servers in resolv.conf
+  hosts: all
+  become: yes
+  tasks:
+    - name: Replace content of resolv.conf
+      ansible.builtin.template:
+        src: resolv.conf.j2
+        dest: /etc/resolv.conf
+        owner: root
+        group: root
+        mode: '0644'
+    - name: Update all apt packages
+      ansible.builtin.apt:
+        update_cache: yes
+    - name: Upgrade all apt packages to the latest version
+      ansible.builtin.apt:
+        upgrade: full
+    - name: Uninstall specified packages
+      ansible.builtin.apt:
+        name:
+          - libreoffice*
+          - firefox
+          - krita
+        state: absent
+        autoremove: yes
