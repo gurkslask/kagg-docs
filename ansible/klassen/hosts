@@ -2,8 +2,12 @@
 ansible_connection=ssh
 ansible_user=admin
 ansible_ssh_pass=Minne2025
+<<<<<<< Updated upstream
 ansible_ssh_extra_args='-o StrictHostKeyChecking=no'
 [eleverAlex]
+=======
+[server]
+>>>>>>> Stashed changes
 elev1 ansible_host=PC1
 elev2 ansible_host=PC2
 elev3 ansible_host=PC3
@@ -16,12 +20,16 @@ elev9 ansible_host=PC9
 elev10 ansible_host=PC10
 elev11 ansible_host=PC11
 elev12 ansible_host=PC12
+<<<<<<< Updated upstream
 # elev13 ansible_host=192.168.20.216
+=======
+>>>>>>> Stashed changes
 elev13 ansible_host=PC13
 elev14 ansible_host=PC14
 elev15 ansible_host=PC15
 elev16 ansible_host=PC16
 elev17 ansible_host=PC17
+<<<<<<< Updated upstream
 # elev18 ansible_host=192.168.20.215
 elev18 ansible_host=PC18
 elev19 ansible_host=PC19
@@ -65,6 +73,10 @@ elev68 ansible_host=PC68
 # elev17 ansible_host=192.168.20.86
 # elev18 ansible_host=192.168.20.7
 # elev19 ansible_host=192.168.20.46
+=======
+elev18 ansible_host=PC18
+elev19 ansible_host=PC19
+>>>>>>> Stashed changes
 # melev1 ansible_host=192.168.30.179
 # melev2 ansible_host=193.168.30.123
 # melev3 ansible_host=192.168.30.105

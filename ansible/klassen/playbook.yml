@@ -8,13 +8,6 @@
     - name: ping
       win_ping:
 
-          
-
-              # - name: Remove choco dir
-              # win_file:
-              # path: c:\ProgramData\chocolatey
-              # state: absent
-
     - name: Install git
       win_chocolatey:
               name: 
@@ -37,9 +30,16 @@
       win_dns_client:
           adapter_names: 'vEthernet*Telia*'
           dns_servers:
+<<<<<<< Updated upstream
             - 192.168.20.157
             - 8.8.8.8
           ignore_errors: true
+=======
+          - 192.168.20.157
+          - 192.168.20.254
+      ignore_errors: true
+
+>>>>>>> Stashed changes
 
     - name: Copy powershell file
       win_copy:
@@ -110,10 +110,12 @@
               - Användare
 
     - name: Stop Steam
+      tags: epic
       win_shell: stop-process -name steam
       ignore_errors: true
 
     - name: Remove Steam
+      tags: epic
       win_file:
           path: "C:/Program Files (x86)/Steam"
           state: absent
@@ -135,7 +137,12 @@
       win_file:
           path: "C:/Program Files/Epic Games"
           state: absent
+<<<<<<< Updated upstream
           
+=======
+
+
+>>>>>>> Stashed changes
     - name: Shutdown
       tags: shutdown
       ansible.windows.win_command: "shutdown -s -f -t 0"
