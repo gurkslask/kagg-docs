@@ -1,0 +1,90 @@
+---
+- name: Konfigurera utvecklarmiljö och systeminställningar
+  hosts: localhost
+  connection: local
+  become: true  # Kör som root (sudo) för installationer och systemändringar
+
+  tasks:
+    # ---------------------------------------------------------
+    # 1. Förberedelser och beroenden
+    # ---------------------------------------------------------
+    - name: Uppdatera apt-cache och installera nödvändiga verktyg
+      apt:
+        update_cache: yes
+        name:
+          - wget
+          - gpg
+          - apt-transport-https
+          - software-properties-common
+          - python3-passlib  # Krävs för att hasha lösenordet i Ansible
+        state: present
+
+    # ---------------------------------------------------------
+    # 2. Installera Visual Studio Code
+    # ---------------------------------------------------------
+    - name: Ladda ner Microsoft GPG-nyckel
+      get_url:
+        url: https://packages.microsoft.com/keys/microsoft.asc
+        dest: /etc/apt/trusted.gpg.d/microsoft.asc
+        mode: '0644'
+
+    - name: Lägg till VS Code repository
+      apt_repository:
+        repo: "deb [arch=amd64] https://packages.microsoft.com/repos/code stable main"
+        state: present
+        filename: vscode
+
+    - name: Installera Visual Studio Code
+      apt:
+        name: code
+        state: present
+        update_cache: yes
+
+    # ---------------------------------------------------------
+    # 3. Skapa användare 'kagg'
+    # ---------------------------------------------------------
+    - name: Skapa användaren kagg med lösenordet 'kagg'
+      user:
+        name: kagg
+        password: "{{ 'kagg' | password_hash('sha512') }}"
+        shell: /bin/bash
+        create_home: yes
+        state: present
+        # Vi lägger INTE till gruppen 'sudo' eller 'admin', så användaren har ej root-access
+
+    # ---------------------------------------------------------
+    # 4. Installera C# Extension (för användaren kagg)
+    # ---------------------------------------------------------
+    - name: Installera C# extension för VS Code (som användare kagg)
+      become_user: kagg
+      become: true
+      command: code --install-extension ms-dotnettools.csharp --force
+      register: vscode_ext_result
+      changed_when: "'already installed' not in vscode_ext_result.stdout"
+
+    # ---------------------------------------------------------
+    # 5. Stäng av trådlöst nätverkskort (wlp0s20f3)
+    # ---------------------------------------------------------
+    # Vi skapar en systemd-tjänst för att säkerställa att kortet stängs av vid varje uppstart.
+    - name: Skapa systemd service för att inaktivera wifi-kort vid boot
+      copy:
+        dest: /etc/systemd/system/disable-wifi-interface.service
+        content: |
+          [Unit]
+          Description=Disable Wireless Interface wlp0s20f3
+          After=network.target
+
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/sbin/ip link set wlp0s20f3 down
+          RemainAfterExit=yes
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Aktivera och starta tjänsten för att stänga av wifi
+      systemd:
+        name: disable-wifi-interface
+        enabled: yes
+        state: started
+        daemon_reload: yes
