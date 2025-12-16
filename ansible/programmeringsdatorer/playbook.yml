@@ -80,6 +80,8 @@
 
     # ---------------------------------------------------------
     # 5. Installera C# Extension (för användaren kagg)
+    # Blir det fel här kan man behöva dra igång internet för kagg
+    # då måste man köra iptables --flush
     # ---------------------------------------------------------
     - name: Installera VS Code extensions (C# och C# Dev Kit)
       become_user: kagg
@@ -89,7 +91,22 @@
       changed_when: "'already installed' not in vscode_ext_result.stdout"
       loop:
         - ms-dotnettools.csharp
-        # - ms-dotnettools.csdevkit
+        - ms-dotnettools.csdevkit
+        - ms-dotnettools.vscode-dotnet-runtime
+
+    # ---------------------------------------------------------
+    # 5.1 Installera C# Extension (för användaren admin)
+    # ---------------------------------------------------------
+    - name: Installera VS Code extensions (C# och C# Dev Kit)
+      become_user: admin
+      become: true
+      command: "code --install-extension {{ item }} --force"
+      register: vscode_ext_result
+      changed_when: "'already installed' not in vscode_ext_result.stdout"
+      loop:
+        - ms-dotnettools.csharp
+        - ms-dotnettools.csdevkit
+        - ms-dotnettools.vscode-dotnet-runtime
 
     # ---------------------------------------------------------
     # 6. Blockera WiFi ENBART för användaren kagg
