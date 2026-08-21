@@ -8,11 +8,16 @@
     - name: ping
       win_ping:
 
+    - name: Ensure Chocolatey itself is installed, using community repo for the bootstrap
+      win_chocolatey:
+        name: chocolatey
+
     - name: Install git
       win_chocolatey:
               name: 
               - git
               - vscode.install
+              - python
                 #- docker-desktop
                 #- microsoft-windows-terminal
                 #- filezilla
@@ -30,16 +35,10 @@
       win_dns_client:
           adapter_names: 'vEthernet*Telia*'
           dns_servers:
-<<<<<<< Updated upstream
-            - 192.168.20.157
-            - 8.8.8.8
-          ignore_errors: true
-=======
           - 192.168.20.157
           - 192.168.20.254
       ignore_errors: true
 
->>>>>>> Stashed changes
 
     - name: Copy powershell file
       win_copy:
@@ -104,8 +103,11 @@
     - name: Make user
       win_user:
           name: "{{ inventory_hostname }}"
-          password: Elev2023
+          password: Elev2025
           state: present
+          password_expired: false
+          password_never_expires: true
+          user_cannot_change_password: true
           groups:
               - Användare
 
@@ -137,12 +139,7 @@
       win_file:
           path: "C:/Program Files/Epic Games"
           state: absent
-<<<<<<< Updated upstream
-          
-=======
 
-
->>>>>>> Stashed changes
     - name: Shutdown
       tags: shutdown
       ansible.windows.win_command: "shutdown -s -f -t 0"
