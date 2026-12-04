@@ -3,6 +3,7 @@
   vars:
     ansible_shell_type: powershell
     ansible_connection: ssh
+    ansible_ssh_extra_args: "-o KexAlgorithms=+curve25519-sha256,ecdh-sha2-nistp256 -o LogLevel=ERROR"
 
   tasks:
     - name: ping
@@ -111,17 +112,37 @@
           groups:
               - Användare
 
-    - name: Stop Steam
-      tags: epic
-      win_shell: stop-process -name steam
+
+    - name: Kontrollera om Steam finns på datorn
+      ansible.windows.win_stat:
+        path: 'C:\Program Files (x86)\Steam\uninstall.exe'
+      register: steam_uninstaller
+
+    - name: Stäng av Steam
+      ansible.windows.win_shell: Stop-Process -Name "steam" -Force -ErrorAction SilentlyContinue
+      when: steam_uninstaller.stat.exists
       ignore_errors: true
 
-    - name: Remove Steam
-      tags: epic
-      win_file:
-          path: "C:/Program Files (x86)/Steam"
-          state: absent
-      ignore_errors: true
+    - name: Avinstallera Steam tyst
+      ansible.windows.win_command: '"C:\Program Files (x86)\Steam\uninstall.exe" /S'
+      when: steam_uninstaller.stat.exists
+
+    - name: Radera kvarvarande filer och spel (steamapps)
+      ansible.windows.win_file:
+        path: 'C:\Program Files (x86)\Steam'
+        state: absent
+
+#    - name: Stop Steam
+#      tags: epic
+#      win_shell: stop-process -name steam -Force -ErrorAction SilentlyContinue
+#      ignore_errors: true
+#
+#    - name: Remove Steam
+#      tags: epic
+#      win_file:
+#          path: "C:/Program Files (x86)/Steam"
+#          state: absent
+#      ignore_errors: true
 
     - name: Stop Epic
       tags: epic
@@ -133,12 +154,87 @@
       win_file:
           path: "C:/Program Files (x86)/Epic Games"
           state: absent
+      ignore_errors: true
 
     - name: Remove Epic2 
       tags: epic
       win_file:
           path: "C:/Program Files/Epic Games"
           state: absent
+      ignore_errors: true
+
+
+    - name: Stoppa och inaktivera VPN-tjänster
+      ansible.windows.win_service:
+        name: "{{ item }}"
+        state: stopped
+        start_mode: disabled
+      loop:
+        - ProtonVPNService
+        - mullvad-daemon
+        - CloudflareWarp
+      # Förhindrar att körningen avbryts om VPN-tjänsten inte existerar på klienten
+      failed_when: false
+
+    - name: Avinstallera VPN-programvara
+      ansible.windows.win_shell: |
+        $apps = @("*Proton VPN*", "*ProtonVPN*", "*Mullvad VPN*", "*Cloudflare WARP*")
+        $changed = $false
+        
+        foreach ($app in $apps) {
+            $packages = Get-Package -Name $app -ErrorAction SilentlyContinue
+            if ($packages) {
+                # Stoppar relaterade processer för säkerhets skull och tvingar avinstallation
+                $packages | Uninstall-Package -AllVersions -Force -ErrorAction SilentlyContinue
+                $changed = $true
+            }
+        }
+        
+        if ($changed) {
+            Write-Output "Avinstallerad"
+        }
+      register: vpn_uninstall_result
+      # Berättar för Ansible om en ändring faktiskt skedde på systemet
+      changed_when: "'Avinstallerad' in vpn_uninstall_result.stdout"
+      ignore_errors: true
+
+
+    - name: Avinstallera Roblox (MS Store, Desktop och användarmappar)
+      ansible.windows.win_shell: |
+        $changed = $false
+
+        # 1. Ta bort Windows Store-versionen för alla användare
+        $appx = Get-AppxPackage -Name *Roblox* -AllUsers -ErrorAction SilentlyContinue
+        if ($appx) {
+            $appx | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
+            $changed = $true
+        }
+
+        # 2. Ta bort systemomfattande Desktop-versioner
+        $packages = Get-Package -Name *Roblox* -ErrorAction SilentlyContinue
+        if ($packages) {
+            $packages | Uninstall-Package -AllVersions -Force -ErrorAction SilentlyContinue
+            $changed = $true
+        }
+        
+        # 3. Rensa Roblox per-användare-installationer (AppData) som SYSTEM annars missar
+        $userProfiles = Get-ChildItem "C:\Users" -Directory
+        foreach ($profile in $userProfiles) {
+            $robloxPath = Join-Path $profile.FullName "AppData\Local\Roblox"
+            if (Test-Path $robloxPath) {
+                # Dödar eventuella igångvarande Roblox-processer för användaren innan borttagning
+                Get-Process -Name "RobloxPlayerBeta", "RobloxStudioBeta" -ErrorAction SilentlyContinue | Stop-Process -Force
+                
+                Remove-Item -Path $robloxPath -Recurse -Force -ErrorAction SilentlyContinue
+                $changed = $true
+            }
+        }
+
+        if ($changed) {
+            Write-Output "Roblox borttaget"
+        }
+      register: roblox_uninstall_result
+      changed_when: "'Roblox borttaget' in roblox_uninstall_result.stdout"
 
     - name: Shutdown
       tags: shutdown
